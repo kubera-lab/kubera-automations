@@ -1,0 +1,91 @@
+# KUBERA postcode evidence intake — local n8n demo
+
+A small, original automation reconstructed on 27 December 2026 from a brief. The previously mentioned attachment was not available. It is **not recovered original code**, not a deployed service, and not a substitute for the private GeoAI product.
+
+## What it does
+
+POST one postcode → strict input validation → Postcodes.io lookup → England/centroid validation → Environment Agency Flood Map for Planning OGC Features with CQL2 spatial intersection → structured JSON with source URLs, retrieval timestamps, attribution and limits. No LLM, credentials, database, private project code or paid API.
+
+The workflow is exported **inactive**. It uses nine standard n8n nodes and no community nodes. Network failures, invalid inputs, unexpected data and incomplete flood responses return explicit errors rather than assume safety.
+
+## Run independent checks (no n8n needed)
+
+Requires Node.js 22 or later. From this folder:
+
+```sh
+node test.mjs
+node test.mjs --live
+```
+
+The first command tests the exact JavaScript in the workflow's Code nodes with controlled input. The second also sends GET requests to the official Postcodes.io and EA APIs. No test creates data or calls a paid API.
+
+Observed on Mini-PC, 27 December 2026 UTC: **9/9 PASS**, including two postcode lookups and two EA queries over live public APIs. CR4 4NN resolved to Merton; the EA response contained no mapped zone 2/3 intersections at the postcode centroid. Positive control SW1A 0AA returned one feature with `flood_zone: "FZ3"`; that value is correctly normalized to 3. The test checks exact Code-node logic and the JSON graph, **not the n8n engine**. An import and localhost execution are still required before n8n runtime acceptance.
+
+## Import to an existing private n8n instance
+
+1. Open an already authorized local/private n8n instance, create a new workflow, choose **Import JSON**, and select `n8n-property-intake.workflow.json`.
+2. Open the Property intake webhook node and select the **Test URL**. Start listening for a test event. Use that exact URL; do not enable the production endpoint.
+3. For a typical local instance at port 5678:
+
+```sh
+curl --request POST 'http://127.0.0.1:5678/webhook-test/kubera-property-intake' \
+  --header 'Content-Type: application/json' \
+  --data '{"postcode":"CR4 4NN"}'
+```
+
+PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:5678/webhook-test/kubera-property-intake' -ContentType 'application/json' -Body '{"postcode":"CR4 4NN"}'
+```
+
+4. Inspect every node result and the final response. Test missing/invalid input and an API error without enabling a public webhook. Leave the workflow inactive afterwards.
+
+The workflow requests no preservation of success/error/manual execution data. Confirm that the actual n8n instance respects these settings and has appropriate logging, access control and retention. Never expose an unauthenticated webhook publicly; authenticate, restrict access and limit request rates before any remote use. Use no private property or client data while testing.
+
+## Example result (abridged from the real API run, not an n8n execution)
+
+```json
+{
+  "verdict": "checked",
+  "postcode": "CR4 4NN",
+  "district": "Merton",
+  "centroid": {
+    "longitude": -0.165912,
+    "latitude": 51.402959,
+    "crs": "OGC:CRS84",
+    "precision": "postcode centroid, not building"
+  },
+  "flood": {
+    "matches": 0,
+    "mappedZonesIntersectingCentroid": [],
+    "extentClassification": "No mapped zone 2 or 3 returned at postcode centroid"
+  }
+}
+```
+
+The full JSON includes source retrieval time, exact request links, attribution, scope and limitations. "Checked" means both public-source queries returned complete responses. It does not mean the property is safe.
+
+| HTTP outcome | Meaning |
+|---|---|
+| 200 | Source queries completed; inspect evidence and limits. |
+| 400 | Invalid postcode input shape or format. |
+| 404 | Postcode source reports no current record. |
+| 422 | Not England (flood dataset coverage limit). |
+| 502 | A source failed, returned incomplete results, or unexpected data. No risk conclusion. |
+
+## Limitations
+
+- Postcodes are represented by a centroid, not a surveyed building location. Flood Map for Planning is a planning indicator, not a property-level flood assessment. No surface-water, groundwater, climate-future, insurance, decision or valuation conclusion.
+- The national map represents river/sea extents without considering defence benefits; local conditions and separate official datasets matter.
+- No EPC lookup: MHCLG access, terms and permissions are separate prerequisites. No EPC address, listing information, or private source code is used.
+- No pagination: if the flood response is incomplete or advertises more results, the demo returns unavailable. This is intentional for evidence integrity.
+- No n8n service has been installed, started or remotely published. Import compatibility and end-to-end execution on a real n8n instance remain unverified. This is a draft using supported public node versions, not an official n8n template.
+
+## Sources and licences
+
+- [Postcodes.io lookup documentation](https://postcodes.io/docs/postcode/lookup/) and [licences](https://postcodes.io/docs/licences/). Great Britain postcode data is available under OS OpenData terms; Northern Ireland has separate obligations and is excluded. The response preserves published Ordnance Survey, Royal Mail, National Statistics and NRS attribution.
+- [EA Flood Map for Planning catalogue](https://www.data.gov.uk/dataset/104434b0-5263-4c90-9b1e-e43b1d57c750/flood-map-for-planning-flood-zones1), [official collection](https://environment.data.gov.uk/geoservices/datasets/04532375-a198-476e-985e-0579a0a11b47/ogc/features/v1/collections/Flood_Zones_2_3_Rivers_and_Sea), [queryable fields](https://environment.data.gov.uk/geoservices/datasets/04532375-a198-476e-985e-0579a0a11b47/ogc/features/v1/collections/Flood_Zones_2_3_Rivers_and_Sea/queryables), [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Data attribution is included in each successful response; the provider's terms apply to data, separately from this demo code.
+- n8n official docs: [Import/export](https://docs.n8n.io/workflows/export-import/), [Webhook](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/), [HTTP Request](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/), [Code](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.code/), [If](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.if/), [Respond to Webhook](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.respondtowebhook/).
+
+Code: MIT, Nikola Kubera. External provider data and n8n itself retain their respective licences.
