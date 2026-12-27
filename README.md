@@ -19,7 +19,17 @@ node test.mjs --live
 
 The first command tests the exact JavaScript in the workflow's Code nodes with controlled input. The second also sends GET requests to the official Postcodes.io and EA APIs. No test creates data or calls a paid API.
 
-Observed on Mini-PC, 27 December 2026 UTC: **9/9 PASS**, including two postcode lookups and two EA queries over live public APIs. CR4 4NN resolved to Merton; the EA response contained no mapped zone 2/3 intersections at the postcode centroid. Positive control SW1A 0AA returned one feature with `flood_zone: "FZ3"`; that value is correctly normalized to 3. The test checks exact Code-node logic and the JSON graph, **not the n8n engine**. An import and localhost execution are still required before n8n runtime acceptance.
+Observed on Mini-PC, 27 December 2026 UTC: **9/9 PASS**, including two postcode lookups and two EA queries over live public APIs. CR4 4NN resolved to Merton; the EA response contained no mapped zone 2/3 intersections at the postcode centroid. Positive control SW1A 0AA returned one feature with `flood_zone: "FZ3"`; that value is correctly normalized to 3. The test checks exact Code-node logic and the JSON graph, **not the n8n engine**. A separate runtime acceptance was performed below.
+
+## Runtime acceptance (27 December 2026 UTC)
+
+An isolated disposable n8n **2.50.20** instance (Node.js 24.24.0) imported the published workflow from commit `edd31a8e2dd5478705fd9ff6e61805e0929eb782`. All nine node parameters, types/versions and connections matched the exported JSON. The service listened only on localhost.
+
+- Invalid postcode POST: HTTP 400, `invalid_input`.
+- CR4 4NN POST: HTTP 200, `checked`, Merton; no mapped zone 2/3 returned at the postcode centroid, with both source records present.
+- The temporary workflow was unpublished and the server stopped. No public endpoint, account or permanent n8n service was created.
+
+This verifies the demo's engine execution, not any live deployment, future source-data stability or building-level flood safety.
 
 ## Import to an existing private n8n instance
 
@@ -80,7 +90,7 @@ The full JSON includes source retrieval time, exact request links, attribution, 
 - The national map represents river/sea extents without considering defence benefits; local conditions and separate official datasets matter.
 - No EPC lookup: MHCLG access, terms and permissions are separate prerequisites. No EPC address, listing information, or private source code is used.
 - No pagination: if the flood response is incomplete or advertises more results, the demo returns unavailable. This is intentional for evidence integrity.
-- No n8n service has been installed, started or remotely published. Import compatibility and end-to-end execution on a real n8n instance remain unverified. This is a draft using supported public node versions, not an official n8n template.
+- No permanent n8n service or remote webhook was deployed. The demo passed localhost import and execution on n8n 2.50.20; other versions and user installations have not been tested. This is an independent demo, not an official n8n template.
 
 ## Sources and licences
 
