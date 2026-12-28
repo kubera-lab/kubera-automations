@@ -1,6 +1,6 @@
 # KUBERA postcode evidence intake — local n8n demo
 
-A small, original automation reconstructed on 27 December 2026 from a brief. The previously mentioned attachment was not available. It is **not recovered original code**, not a deployed service, and not a substitute for the private GeoAI product.
+A small, original automation reconstructed on 27 December 2026 from a brief. The previously mentioned attachment was not available. It is **not recovered original code**, not a publicly deployed service, and not a substitute for the private GeoAI product.
 
 ## What it does
 
@@ -29,7 +29,11 @@ An isolated disposable n8n **2.50.20** instance (Node.js 24.24.0) imported the p
 - CR4 4NN POST: HTTP 200, `checked`, Merton; no mapped zone 2/3 returned at the postcode centroid, with both source records present.
 - The temporary workflow was unpublished and the server stopped. No public endpoint, account or permanent n8n service was created.
 
-This verifies the demo's engine execution, not any live deployment, future source-data stability or building-level flood safety.
+This verifies the demo's engine execution, not a public deployment, future source-data stability or building-level flood safety.
+
+## Mini-PC live acceptance (28 December 2026 UTC)
+
+A separate local Windows instance of n8n 2.50.20 with Node 24.24.0 is installed and running. Its owner setup completed and the exact nine-node workflow was imported and published locally. Health returned ok; the editor/webhook and runner broker listen only on 127.0.0.1. Real POST tests returned HTTP 400 `invalid_input` for XXX and HTTP 200 `checked`, Merton for CR4 4NN. Both public-source records were present. No externally reachable endpoint or autostart was created. [Setup](n8n-setup.md) · [Execution evidence](executions-evidence.md).
 
 ## Import to an existing private n8n instance
 
@@ -90,7 +94,7 @@ The full JSON includes source retrieval time, exact request links, attribution, 
 - The national map represents river/sea extents without considering defence benefits; local conditions and separate official datasets matter.
 - No EPC lookup: MHCLG access, terms and permissions are separate prerequisites. No EPC address, listing information, or private source code is used.
 - No pagination: if the flood response is incomplete or advertises more results, the demo returns unavailable. This is intentional for evidence integrity.
-- No permanent n8n service or remote webhook was deployed. The demo passed localhost import and execution on n8n 2.50.20; other versions and user installations have not been tested. This is an independent demo, not an official n8n template.
+- The demo passed isolated cloud and local Windows execution on n8n 2.50.20. No system service, auto-start or remote webhook was deployed; other versions and installations have not been tested. This is an independent demo, not an official n8n template.
 
 ## Sources and licences
 
