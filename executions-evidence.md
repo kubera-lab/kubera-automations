@@ -62,4 +62,41 @@ UTC: 2026-12-28T11:47:32.601482+00:00
 }
 ```
 
-A checked response means two source requests completed, not a property-level safety finding. No second workflow was installed or tested. No public tunnel, administrative service or auto-start was configured.
+A checked response means two source requests completed, not a property-level safety finding. No public tunnel, administrative service or auto-start was configured.
+
+## Weekly price paid report
+
+Verified 28 December 2026 UTC on the same Mini-PC and n8n 2.50.20 instance. `n8n-ppd-weekly-report.workflow.json` was taken from commit `8cd4557ec26c51e86140c48595fee8cf3e3d030c` (Git blob `a53a35d6676c0688df743404eb30171eea278f12`); before import only an id was added and `YOUR-USER` in the save path was replaced.
+
+- Manual run through the n8n CLI: started 2026-12-28T13:41:46.661Z, finished 13:41:49.380Z, status `success`, all six executed nodes `success`. The source answered HTTP 200 with 12 rows.
+- Publish CLI returned exit 0. The running server recorded the schedule trigger as `activated` at 13:43:43 UTC with no error.
+- Not yet observed: a run started by the schedule. The first is due Monday 4 January 2027, 07:00 London time, if the computer and n8n are on.
+
+The saved file `ppd-CR4-2026-12-28.md` (864 bytes), unedited:
+
+```markdown
+# CR4 registered sales, 2026-12-28
+
+## Last 7 days (2026-12-21 to 2026-12-28)
+
+No registered sales in this period.
+
+Note: sales reach the register with a delay of weeks or months, so an empty week does not mean that nothing was sold.
+
+## Last 90 days (2026-09-29 to 2026-12-28)
+
+| Measure | Value |
+| :--- | :--- |
+| Registered sales | 12 |
+| Median price | £416,250 |
+| Range | £265,000 to £499,000 |
+| Terraced | 9 |
+| Flat or maisonette | 3 |
+
+## Source and limits
+
+- Source: https://landregistry.data.gov.uk/app/ppd/ppd_data.csv?postcode=CR4&min_date=2026-09-29&max_date=2026-12-28&limit=all&header=true
+- Contains HM Land Registry data © Crown copyright and database right. Licensed under the Open Government Licence v3.0.
+- Counts include standard (A) and additional (B) price paid entries. Recent weeks are incomplete.
+- Not a valuation and not advice.
+```

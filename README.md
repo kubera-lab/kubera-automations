@@ -35,6 +35,17 @@ This verifies the demo's engine execution, not a public deployment, future sourc
 
 A separate local Windows instance of n8n 2.50.20 with Node 24.24.0 is installed and running. Its owner setup completed and the exact nine-node workflow was imported and published locally. Health returned ok; the editor/webhook and runner broker listen only on 127.0.0.1. Real POST tests returned HTTP 400 `invalid_input` for XXX and HTTP 200 `checked`, Merton for CR4 4NN. Both public-source records were present. No externally reachable endpoint or autostart was created. [Setup](n8n-setup.md) · [Execution evidence](executions-evidence.md).
 
+## Second automation: weekly price paid report
+
+`n8n-ppd-weekly-report.workflow.json` runs every Monday at 07:00 (Europe/London) or by hand. It requests registered sales for one postcode district (CR4) from HM Land Registry Price Paid Data and saves a short Markdown report: the last 7 days, the last 90 days, the source link, attribution and limits. It holds totals only, no addresses. No LLM, credentials or paid API.
+
+- An empty week is normal: sales reach the register weeks or months late, and the report says so.
+- If the source fails or returns unexpected data, the run stops with an error and no report is written.
+- Before import, replace `YOUR-USER` in the **Save report** node and create the folder. By default n8n may write files only inside `.n8n-files` in the user's home folder, so the report goes to `.n8n-files/reports`.
+- The schedule fires only while the computer and n8n are on. There is no autostart, and a missed Monday is not caught up.
+
+Tests of the exact Code-node logic, offline: `node --test test-ppd-report.mjs` (6 tests). One manual run on the Mini-PC on 28 December 2026 succeeded and the schedule was activated; no scheduled run has happened yet. [Report and evidence](executions-evidence.md#weekly-price-paid-report).
+
 ## Import to an existing private n8n instance
 
 1. Open an already authorized local/private n8n instance, create a new workflow, choose **Import JSON**, and select `n8n-property-intake.workflow.json`.
