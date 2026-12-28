@@ -1,0 +1,204 @@
+{
+  "name": "KUBERA weekly price paid report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000001",
+      "name": "Every Monday 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -100
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a7e4b000-0000-4000-8000-000000000002",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One request covers both windows: the last 7 days and, because of the registration lag, the last 90 days.\nconst DAY = 86400000;\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst now = new Date($now.toMillis());\nconst to = iso(now);\nconst weekFrom = iso(new Date(now.getTime() - 7 * DAY));\nconst from = iso(new Date(now.getTime() - 90 * DAY));\nconst district = 'CR4';\nconst url = 'https://landregistry.data.gov.uk/app/ppd/ppd_data.csv?postcode=' + district + '&min_date=' + from + '&max_date=' + to + '&limit=all&header=true';\nreturn [{ json: { district, from, weekFrom, to, url } }];\n"
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000003",
+      "name": "Set period",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text",
+              "outputPropertyName": "data"
+            }
+          },
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000004",
+      "name": "Get price paid data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const w = $('Set period').first().json;\nconst r = $input.first().json;\nconst HEADER = 'unique_id,price_paid,deed_date,postcode,property_type,new_build,estate_type,saon,paon,street,locality,town,district,county,transaction_category,linked_data_uri';\nif (r.statusCode !== 200 || typeof r.data !== 'string') throw new Error('Price Paid source unavailable: no report written');\nconst text = r.data.replace(/^\\uFEFF/, '');\nconst rows = [];\nlet row = [], cell = '', quoted = false;\nfor (let i = 0; i < text.length; i++) {\n  const c = text[i];\n  if (quoted) { if (c === '\"') { if (text[i + 1] === '\"') { cell += '\"'; i++; } else quoted = false; } else cell += c; }\n  else if (c === '\"') quoted = true;\n  else if (c === ',') { row.push(cell); cell = ''; }\n  else if (c === '\\n') { row.push(cell.replace(/\\r$/, '')); if (row.length > 1 || row[0]) rows.push(row); row = []; cell = ''; }\n  else cell += c;\n}\nif (quoted) throw new Error('Truncated CSV: no report written');\nrow.push(cell.replace(/\\r$/, '')); if (row.length > 1 || row[0]) rows.push(row);\nconst header = rows.shift() || [];\nif (header.join(',') !== HEADER) throw new Error('Unexpected CSV header: no report written');\nconst sales = rows.map((v) => {\n  const o = Object.fromEntries(header.map((h, i) => [h, v[i]]));\n  const price = Number(o.price_paid);\n  if (v.length !== header.length || !Number.isInteger(price) || price <= 0 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(o.deed_date)\n    || !o.postcode.startsWith(w.district + ' ') || o.deed_date < w.from || o.deed_date > w.to) throw new Error('Unexpected CSV row: no report written');\n  return { price, date: o.deed_date, type: o.property_type, category: o.transaction_category };\n});\nconst gbp = (n) => '£' + String(Math.round(n)).replace(/\\B(?=(\\d{3})+$)/g, ',');\nconst TYPES = { D: 'Detached', S: 'Semi-detached', T: 'Terraced', F: 'Flat or maisonette', O: 'Other' };\nconst median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };\nconst summary = (list) => {\n  if (!list.length) return { count: 0, median: null, min: null, max: null, byType: {} };\n  const p = list.map((s) => s.price), byType = {};\n  for (const s of list) { const t = TYPES[s.type] || 'Unknown'; byType[t] = (byType[t] || 0) + 1; }\n  return { count: p.length, median: median(p), min: Math.min(...p), max: Math.max(...p), byType };\n};\nconst week = summary(sales.filter((s) => s.date >= w.weekFrom));\nconst quarter = summary(sales);\nconst section = (s) => s.count\n  ? ['| Measure | Value |', '| :--- | :--- |', '| Registered sales | ' + s.count + ' |', '| Median price | ' + gbp(s.median) + ' |', '| Range | ' + gbp(s.min) + ' to ' + gbp(s.max) + ' |',\n    ...Object.entries(s.byType).sort((a, b) => b[1] - a[1]).map(([t, n]) => '| ' + t + ' | ' + n + ' |')]\n  : ['No registered sales in this period.'];\nconst note = week.count ? '' : 'Note: sales reach the register with a delay of weeks or months, so an empty week does not mean that nothing was sold.';\nconst report = ['# ' + w.district + ' registered sales, ' + w.to, '',\n  '## Last 7 days (' + w.weekFrom + ' to ' + w.to + ')', '', ...section(week), ...(note ? ['', note] : []), '',\n  '## Last 90 days (' + w.from + ' to ' + w.to + ')', '', ...section(quarter), '',\n  '## Source and limits', '',\n  '- Source: ' + w.url,\n  '- Contains HM Land Registry data © Crown copyright and database right. Licensed under the Open Government Licence v3.0.',\n  '- Counts include standard (A) and additional (B) price paid entries. Recent weeks are incomplete.',\n  '- Not a valuation and not advice.', ''].join('\\n');\nreturn [{ json: { report, fileName: 'ppd-' + w.district + '-' + w.to + '.md', week, quarter, note } }];\n"
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000005",
+      "name": "Build report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "report",
+        "binaryPropertyName": "data",
+        "options": {
+          "encoding": "utf8"
+        }
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000006",
+      "name": "Convert to file",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ 'C:/Users/YOUR-USER/.n8n-files/reports/' + $('Build report').first().json.fileName }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "a7e4b000-0000-4000-8000-000000000007",
+      "name": "Save report",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday 07:00": {
+      "main": [
+        [
+          {
+            "node": "Set period",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Set period",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set period": {
+      "main": [
+        [
+          {
+            "node": "Get price paid data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get price paid data": {
+      "main": [
+        [
+          {
+            "node": "Build report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build report": {
+      "main": [
+        [
+          {
+            "node": "Convert to file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to file": {
+      "main": [
+        [
+          {
+            "node": "Save report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/London"
+  },
+  "active": false,
+  "pinData": {}
+}
