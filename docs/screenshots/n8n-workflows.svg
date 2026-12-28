@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="330" viewBox="0 0 960 330" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="960" height="330" fill="#0f172a"/>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs>
+  <text x="24" y="34" fill="#e2e8f0" font-size="18" font-weight="600">KUBERA Automations — two n8n workflows (local n8n, 127.0.0.1)</text>
+  <text x="24" y="74" fill="#7dd3fc" font-size="14" font-weight="600">1 · Postcode check</text>
+  <g font-size="13" fill="#e2e8f0">
+    <rect x="24" y="88" width="150" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="40" y="120">Manual / webhook</text>
+    <rect x="214" y="88" width="170" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="230" y="112">Validate postcode</text><text x="230" y="130" fill="#94a3b8" font-size="11">bad input → invalid_input</text>
+    <rect x="424" y="88" width="170" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="440" y="112">postcodes.io lookup</text><text x="440" y="130" fill="#94a3b8" font-size="11">public API, OGL</text>
+    <rect x="634" y="88" width="150" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="650" y="112">Evidence JSON</text><text x="650" y="130" fill="#94a3b8" font-size="11">source, time, status</text>
+  </g>
+  <g stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"><line x1="174" y1="115" x2="212" y2="115"/><line x1="384" y1="115" x2="422" y2="115"/><line x1="594" y1="115" x2="632" y2="115"/></g>
+  <text x="24" y="190" fill="#fbbf24" font-size="14" font-weight="600">2 · Weekly price paid report (CR4)</text>
+  <g font-size="13" fill="#e2e8f0">
+    <rect x="24" y="204" width="150" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="40" y="228">Schedule</text><text x="40" y="246" fill="#94a3b8" font-size="11">Mondays 07:00 + manual</text>
+    <rect x="214" y="204" width="170" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="230" y="228">HM Land Registry PPD</text><text x="230" y="246" fill="#94a3b8" font-size="11">last 7 days, CSV, OGL</text>
+    <rect x="424" y="204" width="170" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="440" y="228">Build report</text><text x="440" y="246" fill="#94a3b8" font-size="11">median, types, streets</text>
+    <rect x="634" y="204" width="150" height="54" rx="8" fill="#1e293b" stroke="#334155"/><text x="650" y="228">JSON file</text><text x="650" y="246" fill="#94a3b8" font-size="11">empty week → lag note</text>
+  </g>
+  <g stroke="#94a3b8" stroke-width="2" marker-end="url(#a)"><line x1="174" y1="231" x2="212" y2="231"/><line x1="384" y1="231" x2="422" y2="231"/><line x1="594" y1="231" x2="632" y2="231"/></g>
+  <text x="24" y="300" fill="#94a3b8" font-size="12">Public data only · no keys · no paid services · every run keeps its source and retrieval time.</text>
+</svg>

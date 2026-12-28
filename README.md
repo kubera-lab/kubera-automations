@@ -2,6 +2,8 @@
 
 A small, original automation reconstructed on 27 December 2026 from a brief. The previously mentioned attachment was not available. It is **not recovered original code**, not a publicly deployed service, and not a substitute for the private GeoAI product.
 
+![The two n8n workflows](docs/screenshots/n8n-workflows.svg)
+
 ## What it does
 
 POST one postcode → strict input validation → Postcodes.io lookup → England/centroid validation → Environment Agency Flood Map for Planning OGC Features with CQL2 spatial intersection → structured JSON with source URLs, retrieval timestamps, attribution and limits. No LLM, credentials, database, private project code or paid API.
